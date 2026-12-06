@@ -22,23 +22,29 @@ import scala.util.Try
     try
       val a: Field = map(coordinates._1 + sideLength)(coordinates._2)
       val b: Field = map(coordinates._1 + sideLength)(coordinates._2 + sideLength)
-      a match
-        case Ground(_, _) => false
-        case Tree(_, _) => b match
-          case Ground(_, _) => false
-          case Tree(_, _) => true
+      (a, b) match
+        case (Tree(_, _), Tree(_, _)) => true
+        case _ => false
     catch
       case e: IndexOutOfBoundsException => false
       case _ => false
 
-  def isItMakeARotatedSquare(coordinates: Tuple2[Int, Int], sideLength: Int): Boolean = 
-    ???
+  def isItMakeARotatedSquare(tree: Tree, anotherTree: Tree, left: Int, down: Int): Boolean = 
+     try
+      val a: Field = map(tree.x + down)(tree.y - left)
+      val b: Field = map(anotherTree.x + down)(anotherTree.y - left)
+      (a, b) match
+        case (Tree(_, _), Tree(_, _)) => true
+        case _ => false
+      catch
+        case e: IndexOutOfBoundsException => false
+        case _ => false
 
   def getDistancesOfOtherTrees(line: List[Field], originalTreePosition: Int): List[Int] =
     line.collect{case t: Tree => t}.filter(_.y > originalTreePosition).map(_.y - originalTreePosition)
   
-  def everyTreeCoordinateUntilTheRightBottomCorner(x: Int, y: Int): List[Tuple2[Int, Int]] = ???
-    //map.takeRight((map.length - x) + 1).map((line) => line.collect{case t: Tree => t}.filter((t) => t.x > x && t.y > y))
+  def everyTreeCoordinateUntilTheRightBottomCorner(x: Int, y: Int): List[Tree] = 
+    map.takeRight((map.length - x) + 1).flatMap((line) => line.collect{case t: Tree => t}.filter((t) => t.x > x && t.y > y))
 
   def task(isTask2: Boolean = false) =
     map.map((line: List[Field]) => {
@@ -52,18 +58,19 @@ import scala.util.Try
             else 0
           }).sum
           if (!isTask2) simpleSquares
-          else simpleSquares
+          else
             // idea is the same as in task 1, I don't want to register the found trees so I look for every possibility from +1 in x and +1 in y until the right bottom corner.
-            // val everyTreeCoordinateToRightAndBelow: List[Tuple2[Int, Int]] = everyTreeCoordinateUntilTheRightBottomCorner(tree.x, tree.y)
-            // everyTreeCoordinateToRightAndBelow.map((treeCoordinates) => {
-
-            // })
-            //val rotatedSquares = isItMakeARotatedSquare((x, y), distanceToOriginalTree)
-            //simpleSquares + rotatedSquares
+            val everyTreeCoordinateToRightAndBelow: List[Tree] = everyTreeCoordinateUntilTheRightBottomCorner(tree.x, tree.y)
+            val rotatedSquares = everyTreeCoordinateToRightAndBelow.count((anotherTree: Tree) => {
+              val left = anotherTree.x - tree.x
+              val down = anotherTree.y - tree.y
+              isItMakeARotatedSquare(tree, anotherTree, left, down)
+            })
+            simpleSquares + rotatedSquares
         }
     })
   })
 
   println(s"Task 1 res: ${task().flatMap(_.toList).sum}")
-  //println(s"Task 2 res: ${task(true).flatMap(_.toList).sum}")
+  println(s"Task 2 res: ${task(true).flatMap(_.toList).sum}")
   
